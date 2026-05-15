@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今天吃什麼？</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    padding: 20px;
+  }
+  h1 { font-size: 2.2rem; margin-bottom: 6px; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+  .subtitle { color: #aaa; margin-bottom: 28px; font-size: 0.95rem; }
+  .card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 20px;
+    padding: 28px 24px;
+    width: 100%;
+    max-width: 500px;
+    text-align: center;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  .status {
+    color: #aaa;
+    font-size: 0.88rem;
+    margin-bottom: 16px;
+    min-height: 20px;
+  }
+  .result-box {
+    background: rgba(255,255,255,0.06);
+    border-radius: 14px;
+    padding: 22px;
+    margin: 16px 0;
+    min-height: 140px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  .result-box.hidden { display: none; }
+  .result-box.fade { opacity: 0; transform: scale(0.97); }
+  .restaurant-name { font-size: 1.6rem; font-weight: bold; color: #f0c040; line-height: 1.3; }
+  .restaurant-type {
+    font-size: 0.82rem;
+    background: rgba(240,192,64,0.2);
+    color: #f0c040;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+  .restaurant-addr { font-size: 0.85rem; color: #ccc; line-height: 1.5; }
+  .restaurant-dist { font-size: 0.85rem; color: #88ccff; }
+  .restaurant-hours { font-size: 0.8rem; color: #88ff88; }
+  .map-link {
+    display: inline-block;
+    margin-top: 4px;
+    color: #88ccff;
+    text-decoration: none;
+    font-size: 0.82rem;
+    border: 1px solid #88ccff44;
+    padding: 4px 12px;
+    border-radius: 20px;
+    transition: background 0.2s;
+  }
+  .map-link:hover { background: rgba(136,204,255,0.15); }
+  .btn-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  button {
+    padding: 12px 26px;
+    border: none;
+    border-radius: 50px;
+    font-size: 0.95rem;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+  }
+  .btn-main {
+    background: linear-gradient(135deg, #f0c040, #e08020);
+    color: #1a1a2e;
+    box-shadow: 0 4px 15px rgba(240,192,64,0.4);
+  }
+  .btn-main:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(240,192,64,0.5); }
+  .btn-main:active { transform: translateY(0); }
+  .btn-main:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .btn-secondary {
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    border: 1px solid rgba(255,255,255,0.2);
+    font-size: 0.85rem;
+    padding: 10px 18px;
+  }
+  .btn-secondary:hover { background: rgba(255,255,255,0.18); }
+  .btn-block {
+    background: rgba(255,80,80,0.12);
+    color: #ff8888;
+    border: 1px solid rgba(255,80,80,0.25);
+    font-size: 0.82rem;
+    padding: 8px 16px;
+  }
+  .btn-block:hover { background: rgba(255,80,80,0.22); }
+  .counter { color: #888; font-size: 0.8rem; margin-top: 12px; }
+  .spin { animation: spin 1s linear infinite; display: inline-block; }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  .category-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+  .tag {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.07);
+    color: #bbb;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .tag.active {
+    background: rgba(240,192,64,0.22);
+    border-color: #f0c040;
+    color: #f0c040;
+  }
+  .range-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    justify-content: center;
+    margin-bottom: 14px;
+    font-size: 0.86rem;
+    color: #ccc;
+  }
+  input[type=range] { width: 130px; accent-color: #f0c040; }
+  #range-val { color: #f0c040; font-weight: bold; min-width: 42px; }
+  .blacklist-note {
+    color: #ff9999;
+    font-size: 0.76rem;
+    margin-top: 8px;
+    cursor: pointer;
+    text-decoration: underline;
+  }
+  .blacklist-note:hover { color: #ffbbbb; }
+</style>
+</head>
+<body>
+
+<h1>🍜 今天吃什麼？</h1>
+<p class="subtitle">隨機幫你選一間附近的餐廳</p>
+
+<div class="card">
+  <div class="range-row">
+    搜尋範圍：
+    <input type="range" id="radius" min="300" max="3000" step="100" value="1500" oninput="updateRange()">
+    <span id="range-val">1.5 km</span>
+  </div>
+
+  <div class="category-filter" id="cats">
+    <span class="tag active" data-v="all">全部</span>
+    <span class="tag" data-v="restaurant">餐廳</span>
+    <span class="tag" data-v="fast_food">速食</span>
+    <span class="tag" data-v="cafe">咖啡廳</span>
+    <span class="tag" data-v="noodles">麵食</span>
+    <span class="tag" data-v="bbq">燒烤</span>
+    <span class="tag" data-v="sushi">壽司</span>
+    <span class="tag" data-v="bubble_tea">飲料</span>
+  </div>
+
+  <div class="status" id="status">按下按鈕開始定位</div>
+
+  <div class="result-box hidden" id="result">
+    <div class="restaurant-name" id="r-name"></div>
+    <div class="restaurant-type" id="r-type"></div>
+    <div class="restaurant-addr" id="r-addr"></div>
+    <div class="restaurant-dist" id="r-dist"></div>
+    <div class="restaurant-hours" id="r-hours" style="display:none"></div>
+    <a class="map-link" id="r-map" target="_blank" href="#">📍 在 Google Maps 查看</a>
+    <button class="btn-block" onclick="blockCurrent()">🚫 不要這間</button>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn-main" id="btn-start" onclick="start()">🎲 隨機選一間</button>
+    <button class="btn-secondary" id="btn-reroll" onclick="reroll()" style="display:none">🔄 換一間</button>
+  </div>
+
+  <div class="counter" id="counter"></div>
+  <div class="blacklist-note" id="bl-note" style="display:none" onclick="clearBlacklist()"></div>
+</div>
+
+<script>
+let places = [];
+let currentLat, currentLon;
+let selectedCat = 'all';
+let radius = 1500;
+let seenInSession = new Set();
+let currentPlace = null;
+
+const ENDPOINTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.openstreetmap.fr/api/interpreter',
+];
+
+function getBlacklist() {
+  try { return new Set(JSON.parse(localStorage.getItem('fp_blocked') || '[]')); }
+  catch { return new Set(); }
+}
+function saveBlacklist(bl) {
+  localStorage.setItem('fp_blocked', JSON.stringify([...bl]));
+}
+
+document.querySelectorAll('#cats .tag').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('#cats .tag').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    selectedCat = t.dataset.v;
+  };
+});
+
+function updateRange() {
+  radius = parseInt(document.getElementById('radius').value);
+  document.getElementById('range-val').textContent = (radius / 1000).toFixed(1) + ' km';
+}
+
+function setStatus(msg) {
+  document.getElementById('status').innerHTML = msg;
+}
+
+function haversine(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLon = (lon2 - lon1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getTypeLabel(tags) {
+  const am = tags.amenity || '';
+  const cu = (tags.cuisine || '').split(';')[0];
+  const map = {
+    restaurant: '餐廳', fast_food: '速食', cafe: '咖啡廳',
+    bar: '酒吧', food_court: '美食廣場', ice_cream: '冰品',
+    noodles: '麵食', bbq: '燒烤', sushi: '壽司',
+    bubble_tea: '飲料店', drinks: '飲料店', chinese: '中式料理',
+    taiwanese: '台式料理', japanese: '日式料理', korean: '韓式料理',
+    pizza: '披薩', steak: '牛排', hot_pot: '火鍋',
+  };
+  return map[cu] || map[am] || am || '餐飲';
+}
+
+function matchCat(tags) {
+  if (selectedCat === 'all') return true;
+  const am = tags.amenity || '';
+  const cu = (tags.cuisine || '').toLowerCase();
+  if (selectedCat === 'noodles') return cu.includes('noodle') || cu.includes('ramen') || am === 'noodles';
+  if (selectedCat === 'bbq') return cu.includes('bbq') || cu.includes('grill') || cu.includes('yakiniku');
+  if (selectedCat === 'sushi') return cu.includes('sushi') || cu.includes('japanese');
+  if (selectedCat === 'bubble_tea') return cu.includes('bubble_tea') || cu.includes('drinks') || am === 'bubble_tea' || am === 'drinks';
+  return am === selectedCat || cu.includes(selectedCat);
+}
+
+async function fetchPlaces(lat, lon) {
+  setStatus('<span class="spin">⏳</span> 搜尋附近餐廳中...');
+  const q = `[out:json][timeout:20];(node["amenity"~"restaurant|fast_food|cafe|food_court|bar|ice_cream|bubble_tea|drinks"](around:${radius},${lat},${lon});way["amenity"~"restaurant|fast_food|cafe|food_court|bar|ice_cream|bubble_tea|drinks"](around:${radius},${lat},${lon}););out center tags;`;
+
+  let data = null;
+  for (const ep of ENDPOINTS) {
+    try {
+      const res = await fetch(ep, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: 'data=' + encodeURIComponent(q),
+      });
+      if (!res.ok) continue;
+      data = await res.json();
+      break;
+    } catch { /* try next */ }
+  }
+  if (!data) throw new Error('所有伺服器皆無回應，請稍後重試');
+
+  places = data.elements
+    .filter(e => e.tags && e.tags.name)
+    .map(e => ({
+      name: e.tags.name,
+      tags: e.tags,
+      lat: e.lat || e.center?.lat,
+      lon: e.lon || e.center?.lon,
+    }))
+    .filter(p => p.lat && p.lon);
+
+  seenInSession.clear();
+  setStatus(`找到 ${places.length} 間餐廳`);
+  document.getElementById('counter').textContent = '';
+}
+
+function pickRandom() {
+  const bl = getBlacklist();
+  const filtered = places.filter(p =>
+    matchCat(p.tags) && !bl.has(p.name) && !seenInSession.has(p.name)
+  );
+
+  if (filtered.length === 0) {
+    const fallback = places.filter(p => matchCat(p.tags) && !bl.has(p.name));
+    if (fallback.length === 0) {
+      setStatus('此分類已看完或全部封鎖，請換分類或清除封鎖清單');
+      return;
+    }
+    seenInSession.clear();
+    filtered.push(...fallback.filter(p => matchCat(p.tags) && !bl.has(p.name)));
+  }
+
+  const p = filtered[Math.floor(Math.random() * filtered.length)];
+  currentPlace = p;
+  seenInSession.add(p.name);
+
+  const dist = haversine(currentLat, currentLon, p.lat, p.lon);
+  const distStr = dist < 1000 ? `${Math.round(dist)} 公尺` : `${(dist / 1000).toFixed(1)} 公里`;
+  const addr = p.tags['addr:full'] ||
+    ((p.tags['addr:street'] || '') + ' ' + (p.tags['addr:housenumber'] || '')).trim();
+  const hours = p.tags['opening_hours'];
+
+  const box = document.getElementById('result');
+  box.classList.add('fade');
+  setTimeout(() => {
+    document.getElementById('r-name').textContent = p.name;
+    document.getElementById('r-type').textContent = getTypeLabel(p.tags);
+    document.getElementById('r-addr').textContent = addr || '（無地址資訊）';
+    document.getElementById('r-dist').textContent = `距離約 ${distStr}`;
+    const hoursEl = document.getElementById('r-hours');
+    if (hours) {
+      hoursEl.textContent = '🕐 ' + hours;
+      hoursEl.style.display = '';
+    } else {
+      hoursEl.style.display = 'none';
+    }
+    document.getElementById('r-map').href =
+      `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(p.name)}&center=${p.lat},${p.lon}`;
+    box.classList.remove('hidden', 'fade');
+    document.getElementById('btn-reroll').style.display = 'inline-block';
+    updateCounter();
+  }, 200);
+}
+
+function updateCounter() {
+  const bl = getBlacklist();
+  const total = places.filter(p => matchCat(p.tags) && !bl.has(p.name)).length;
+  document.getElementById('counter').textContent = `可選清單：${total} 間`;
+  const blCount = places.filter(p => bl.has(p.name)).length;
+  const note = document.getElementById('bl-note');
+  if (blCount > 0) {
+    note.textContent = `已封鎖 ${blCount} 間 — 點此清除`;
+    note.style.display = '';
+  } else {
+    note.style.display = 'none';
+  }
+}
+
+function blockCurrent() {
+  if (!currentPlace) return;
+  const bl = getBlacklist();
+  bl.add(currentPlace.name);
+  saveBlacklist(bl);
+  setStatus(`已封鎖「${currentPlace.name}」`);
+  pickRandom();
+}
+
+function clearBlacklist() {
+  localStorage.removeItem('fp_blocked');
+  updateCounter();
+  setStatus('已清除所有封鎖');
+}
+
+async function start() {
+  const btn = document.getElementById('btn-start');
+  btn.disabled = true;
+  document.getElementById('result').classList.add('hidden');
+  document.getElementById('btn-reroll').style.display = 'none';
+
+  try {
+    setStatus('<span class="spin">📡</span> 取得您的位置...');
+    const pos = await new Promise((resolve, reject) =>
+      navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 10000 })
+    );
+    currentLat = pos.coords.latitude;
+    currentLon = pos.coords.longitude;
+    await fetchPlaces(currentLat, currentLon);
+    pickRandom();
+  } catch (e) {
+    if (e.code === 1) setStatus('❌ 請允許定位權限後重試');
+    else if (e.code === 2) setStatus('❌ 無法取得位置，請確認 GPS 已開啟');
+    else setStatus('❌ ' + (e.message || '搜尋失敗，請重試'));
+  }
+
+  btn.disabled = false;
+}
+
+function reroll() {
+  const box = document.getElementById('result');
+  box.classList.add('fade');
+  setTimeout(pickRandom, 200);
+}
+</script>
+</body>
+</html>
